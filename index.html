@@ -63,7 +63,7 @@
     font-size:16px;line-height:1.6;
     min-height:100dvh;
     -webkit-font-smoothing:antialiased;
-    padding-bottom:calc(108px + env(safe-area-inset-bottom));
+    padding-bottom:calc(168px + env(safe-area-inset-bottom));
     overflow-x:hidden;
   }
   .glow{
@@ -95,7 +95,7 @@
   .ring__bg{stroke:color-mix(in srgb, var(--ink) 12%, transparent)}
   .ring__fg{stroke:var(--accent);stroke-dasharray:207;stroke-dashoffset:207;transition:stroke-dashoffset .55s cubic-bezier(.22,.8,.3,1);filter:drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 45%, transparent))}
   .ring__label{position:absolute;inset:0;display:grid;place-content:center;text-align:center;line-height:1.05}
-  .ring__label b{font-size:1.02rem;font-weight:800;letter-spacing:-.4px}
+  .ring__label b{font-size:1.02rem;font-weight:800;letter-spacing:-.4px;direction:ltr;unicode-bidi:isolate}
   .ring__label span{font-size:.6rem;color:var(--ink-3);font-weight:600}
   .hero__text{min-width:0}
   .hero__text h1{margin:0 0 4px;font-size:1.16rem;font-weight:800;letter-spacing:-.3px}
@@ -178,6 +178,7 @@
   .dock__icon:active{transform:scale(.94)}
   .dock__icon svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 
+  .dock-fade{position:fixed;z-index:35;inset-inline:0;bottom:0;height:calc(96px + env(safe-area-inset-bottom));pointer-events:none;background:linear-gradient(to top, var(--bg) 22%, transparent 100%)}
   .toast{
     position:fixed;z-index:50;inset-inline:0;bottom:calc(84px + env(safe-area-inset-bottom));margin:0 auto;width:max-content;max-width:88vw;
     display:flex;align-items:center;gap:8px;padding:12px 18px;border-radius:var(--r-pill);
@@ -206,10 +207,7 @@
 <div class="app">
   <header class="top">
     <div class="top__row">
-      <span class="brand">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2 14.5 9.5 21.8 12 14.5 14.5 12 21.8 9.5 14.5 2.2 12 9.5 9.5z"/></svg>
-        أذكار
-      </span>
+      <span class="brand">أذكار</span>
       <span class="date" id="dateLine">—</span>
     </div>
   </header>
@@ -242,6 +240,7 @@
   </main>
 </div>
 
+<div class="dock-fade" aria-hidden="true"></div>
 <nav class="dock" id="dock" role="tablist" aria-label="أقسام الأذكار">
   <button class="dock__btn" role="tab" aria-selected="true" data-sec="morning">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.1 5.1l1.6 1.6M17.3 17.3l1.6 1.6M18.9 5.1l-1.6 1.6M6.7 17.3l-1.6 1.6"/></svg>
@@ -301,9 +300,13 @@ function saveCount(sec, i, value){
 
 let current = 'morning';
 
+const AR_DIGITS = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
+function ar(n){
+  return String(n).replace(/[0-9]/g, function(d){ return AR_DIGITS[+d]; });
+}
 function tapLabel(count, total){
   if(total === 1) return 'اضغط بعد ما تقراها';
-  return 'عدّ ' + count + ' من ' + total;
+  return 'عدّ ' + ar(count) + ' من ' + ar(total);
 }
 
 function render(sec){
@@ -327,7 +330,7 @@ function render(sec){
         '<h2 class="card__title">' + item.t + '</h2>' +
         '<span class="card__chip">' + (done
           ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6.5 9.5 17 4 11.6"/></svg>تم'
-          : 'باقي ' + (item.n - count)) + '</span>' +
+          : 'باقي ' + ar(item.n - count)) + '</span>' +
       '</div>' +
       '<p class="card__text">' + item.s + '</p>' +
       '<button class="tap" type="button"' + (done ? ' disabled' : '') + '>' +
@@ -364,7 +367,7 @@ function tap(sec, i, card){
     card.querySelector('.tap').disabled = true;
     chip.classList.add('pop');
   } else {
-    chip.textContent = 'باقي ' + (item.n - next);
+    chip.textContent = 'باقي ' + ar(item.n - next);
     label.textContent = tapLabel(next, item.n);
   }
   updateHero(sec);
@@ -382,7 +385,7 @@ function updateHero(sec){
   let done = 0;
   items.forEach(function(it, i){ if((st[i] || 0) >= it.n) done++; });
   const pct = Math.round(done / items.length * 100);
-  el('heroPct').textContent = pct + '%';
+  el('heroPct').textContent = ar(pct) + '٪';
   el('ringFg').style.strokeDashoffset = String(207 - (207 * pct / 100));
   el('heroTitle').textContent = sec === 'morning' ? 'أذكار الصباح' : 'أذكار المساء';
   const note = el('heroNote');
@@ -391,11 +394,11 @@ function updateHero(sec){
     note.textContent = 'خلصت القسم ده كله. تقبل الله 🤍';
   } else {
     note.className = '';
-    note.textContent = 'خلصت ' + done + ' من ' + items.length + '، وفاضل ' + (items.length - done) + ' ذكر.';
+    note.textContent = 'خلصت ' + ar(done) + ' من ' + ar(items.length) + '، وفاضل ' + ar(items.length - done) + ' ذكر.';
   }
   const m = remaining('morning'), e = remaining('evening');
-  el('badgeMorning').textContent = m === 0 ? '✓' : String(m);
-  el('badgeEvening').textContent = e === 0 ? '✓' : String(e);
+  el('badgeMorning').textContent = m === 0 ? '✓' : ar(m);
+  el('badgeEvening').textContent = e === 0 ? '✓' : ar(e);
 }
 function remaining(sec){
   const st = sectionState(sec);
@@ -453,7 +456,7 @@ el('resetBtn').addEventListener('click', function(){
     const d = new Date();
     const days = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
     const months = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
-    el('dateLine').textContent = days[d.getDay()] + ' ' + d.getDate() + ' ' + months[d.getMonth()];
+    el('dateLine').textContent = days[d.getDay()] + ' ' + ar(d.getDate()) + ' ' + months[d.getMonth()];
   }catch(e){}
 })();
 
